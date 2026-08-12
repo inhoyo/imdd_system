@@ -1,0 +1,22 @@
+# C-band cross-check. Deep-merged onto default_config.yaml.
+# Purpose: sanity-check the simulator's CD/attenuation/noise pipeline against
+# widely published C-band 100G-class PAM4 IMDD results, where D and alpha are
+# well known textbook numbers. This scenario intentionally uses the SAME
+# physical fiber family (G.652, lambda_zero=1312 nm, slope=0.09 ps/(nm^2*km))
+# as the O-band scenarios (R3): D_eff at 1550 nm falls out of that same
+# model rather than being hand-set to "the C-band number", which is what R3's
+# config-load assertion is there to catch.
+meta:
+  scenario_name: "C-band cross-check, 1550 nm, 10 km"
+  notes: >
+    D_eff = 0.09*(1550-1312) = 21.42 ps/(nm*km), consistent with the
+    published range for G.652 fiber at 1550 nm (~17-22 ps/(nm*km) depending
+    on the exact zero-dispersion wavelength/slope of the fiber sample). alpha
+    is set to the standard C-band value (0.20 dB/km) per the band/attenuation
+    consistency check (§5.3): 0.35 dB/km (the O-band value) would fail
+    config validation here on purpose.
+
+channel:
+  wavelength_nm: 1550.0
+  fiber_length_km: 10.0
+  fiber_alpha_dB_km: 0.20

@@ -1,0 +1,131 @@
+meta:
+  scenario_name: "DR-class 1310 nm 2 km baseline"
+  notes: "CD is NOT expected to be the dominant impairment here. See README."
+
+simulation:
+  n_bits: 400000              # 2e5 PAM4 symbols -> ~96 errors at BER=2.4e-4
+  symbol_rate: 1.0e+11         # 100 GBaud
+  sps: 8                       # simulation grid = 800 GSa/s
+  seed: 12345
+  n_preamble_symbols: 4096     # adaptation ONLY; excluded from BER (R6)
+  memory_guard_GB: 4.0
+  bit_source: prbs13q          # prbs13q | prbs31q | random
+
+modulation:
+  format: PAM4
+  bits_per_symbol: 2
+  gray_coding: true            # 00,01,11,10 -> levels 0,1,2,3
+
+transmitter:
+  pulse_shape: rrc             # rrc | rc | nrz
+  pulse_rolloff: 0.1
+  pulse_span_symbols: 32
+  arcsine_linearize: true      # invert MZM cos^2 -> linear in optical POWER
+  ffe_taps: 15                 # Tx pre-emphasis, adapted on preamble
+  ffe_enabled: true
+  dac_enob: 6.0
+  dac_fs: 2.0e+11               # 200 GSa/s = 2 sps
+  dac_fullscale_Vpp: 1.8       # realistic driver swing
+  dac_bw_3dB_Hz: 4.5e+10
+  dac_filter_order: 4          # Bessel-Thomson
+  dac_jitter_rms_s: 3.0e-13
+  dac_include_zoh: true
+
+channel:
+  # --- fiber band: MUST be internally consistent (validated at load, §5.3) ---
+  wavelength_nm: 1310.0
+  fiber_type: G652             # G652 | G652_Cband | G657
+  fiber_lambda_zero_nm: 1312.0 # zero-dispersion wavelength (G.652: 1300-1324)
+  fiber_slope_ps_nm2_km: 0.09  # dispersion slope S (G.652: <= 0.093)
+  fiber_D_ps_nm_km: null       # null => derive as S * (lambda - lambda_zero)
+  fiber_alpha_dB_km: 0.35      # O-band value. 1550 nm would be 0.20
+  fiber_length_km: 2.0
+  connector_loss_dB: 1.0
+  enable_spm: false            # Kerr; negligible at 0 dBm / 2 km
+  fiber_gamma_W_km: 1.3
+  polarization_mode: scalar    # scalar | jones (jones = NotImplementedError stub)
+
+  # --- source ---
+  laser_power_dBm: 0.0
+  laser_RIN_dBHz: -155.0
+  laser_linewidth_Hz: 1.0e+5
+  # --- modulator ---
+  modulator_type: MZM          # MZM | EAM
+  modulator_Vpi_V: 3.5
+  modulator_bias: quadrature   # quadrature | custom
+  modulator_bias_V: null
+  modulator_IL_dB: 5.0         # excess loss at peak transmission
+  modulator_bw_3dB_Hz: 4.0e+10
+  modulator_chirp_alpha: 0.0   # 0 for push-pull MZM; 0.3-1.0 for EAM
+
+  # --- receiver front end ---
+  pd_responsivity_A_W: 0.8
+  pd_bandwidth_Hz: 6.0e+10
+  pd_dark_current_A: 1.0e-8
+  tia_input_noise_pA_rtHz: 20.0  # DOMINANT noise term in unamplified IMDD
+  pd_noise_sources: [shot, tia, rin, dark]
+
+receiver:
+  adc_enob: 6.0
+  adc_fs: 2.0e+11
+  adc_bw_3dB_Hz: 5.5e+10
+  adc_fullscale_mode: auto_agc   # auto_agc | fixed
+  adc_fullscale_A: null
+  adc_jitter_rms_s: 3.0e-13
+  timing_recovery: gardner       # gardner | mueller_muller | ideal
+  ffe_taps: 15
+  ffe_spacing: T/2                # T/2 | T
+  ffe_algorithm: lms              # lms | rls | mmse_analytic
+  ffe_mu: 1.0e-3
+  dfe_taps: 5
+  dfe_enabled: true
+  mlse_enabled: true
+  mlse_memory: 3                  # 4^(memory-1) = 16 Viterbi states
+  mlse_max_symbols: 200000        # runtime guard
+  level_recovery: rlm             # rlm | fixed_thresholds
+
+fec:
+  code: KP4                       # KP4 | KR4 | none
+  # KP4 = RS(544,514) over GF(2^10), t=15, 5.8% overhead (NOT 7%)
+  pre_fec_ber_threshold: 2.4e-4
+  model: rs_semianalytic          # margin_only | rs_semianalytic
+  report_margin: true
+  warn_on_burst_errors: true      # DFE/MLSE break the independence assumption
+
+pnp:
+  enabled: false
+  position: pre_pd                # pre_fiber | pre_pd | post_pd
+  n_taps: 8
+  tap_spacing: T/2
+  weights_init: identity
+  passive_constraint: true        # enforce sum|w_k| <= 1 (§9.2)
+  nonlinearity: none              # ONLY 'none' is passive-realizable (§9.4)
+  # --- physical implementation model ---
+  waveguide_platform: silicon     # silicon | silicon_nitride
+  waveguide_ng: 4.2
+  waveguide_loss_dB_cm: 1.5
+  splitter_combiner_loss_dB: null # null => 2 * 10*log10(n_taps) worst case
+  phase_shifter_loss_dB: 0.2
+  phase_error_std_rad: 0.0        # fab + thermal drift; sweep this!
+  amplitude_error_std: 0.0
+  charge_insertion_loss: true     # if false, A/B comparison is NOT power-matched
+
+training:
+  method: spsa                    # ls_field | gradient | spsa
+  n_pilot_symbols: 4096           # must come from the preamble region
+  max_iter: 400
+  objective: mse_photocurrent     # mse_field | mse_photocurrent
+  step_size: 0.02
+
+metrics:
+  compute_tdecq_approx: true
+  eye_target_ber: 2.4e-4          # bathtub reference = KP4 threshold
+  q_factor_convention: 20log10
+  confidence_level: 0.95
+
+plots:
+  enabled: true
+  show: false
+  theme: luxonnic_dark
+  dpi: 140
+  max_eye_traces: 2000

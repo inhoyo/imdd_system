@@ -1,0 +1,20 @@
+# ER-class reach, O-band CWDM edge lane. Deep-merged onto default_config.yaml.
+# Same fiber and wavelength as cwdm_1270nm_10km.yaml, 4x the length: this is
+# the scenario where CD is expected to become the dominant, possibly
+# unequalizable-by-post-PD-electronics impairment (an in-band CD fading null,
+# §6.8), which is the headline case for the PNP-PIC value proposition -- see
+# README and pnp.enabled sweeps.
+meta:
+  scenario_name: "ER-class O-band CWDM, 1270 nm, 40 km"
+  notes: >
+    D_eff = -3.78 ps/(nm*km) (same fiber as the 10 km CWDM scenario).
+    At 40 km, accumulated dispersion D*L ~ -151 ps/nm. Check the reported CD
+    first-fading-null frequency against (1+rolloff)*symbol_rate/2 in the
+    provenance banner: if the null falls in-band, post-PD electrical
+    equalization alone cannot recover the signal without significant noise
+    enhancement -- this is exactly the regime an optical (pre-PD) FIR is
+    supposed to help with. Report the PNP A/B result honestly either way (R8).
+
+channel:
+  wavelength_nm: 1270.0
+  fiber_length_km: 40.0

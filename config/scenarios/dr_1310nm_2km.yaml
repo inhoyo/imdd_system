@@ -1,0 +1,10 @@
+# Datacom baseline (DR1/DR4-class). Deep-merged onto default_config.yaml.
+# Equal to the defaults already; kept as an explicit, named scenario file so
+# it can be run/compared the same way as the other three.
+meta:
+  scenario_name: "DR-class 1310 nm 2 km baseline"
+  notes: >
+    CD is NOT expected to be the dominant impairment here: at 2 km near the
+    G.652 zero-dispersion wavelength (1312 nm), D_eff ~ -0.18 ps/(nm*km), so
+    the CD-induced group-delay spread is a small fraction of a UI. TIA
+    thermal noise should dominate the link budget. See README.

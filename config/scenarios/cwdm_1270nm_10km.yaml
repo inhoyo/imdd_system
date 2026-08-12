@@ -1,0 +1,19 @@
+# O-band CWDM edge lane. Deep-merged onto default_config.yaml.
+# 1270 nm is a standard ITU-T G.694.2 CWDM grid wavelength, on the far
+# (short-wavelength) edge from the G.652 zero-dispersion wavelength used in
+# default_config.yaml (1312 nm) -> larger |D_eff| than the DR baseline, and a
+# 5x longer span, so CD-induced ISI should be visible though not necessarily
+# dominant. Same physical fiber (G.652) as the baseline (R3): only
+# wavelength_nm and fiber_length_km change; lambda_zero/slope/alpha are the
+# fiber's, not the wavelength's, so they stay put.
+meta:
+  scenario_name: "O-band CWDM edge lane, 1270 nm, 10 km"
+  notes: >
+    D_eff = S*(lambda-lambda_zero) = 0.09*(1270-1312) = -3.78 ps/(nm*km).
+    At 10 km this is enough accumulated CD to be worth checking against the
+    KP4 threshold, but TIA thermal noise is still expected to be a comparable
+    or larger contributor at this reach. See README.
+
+channel:
+  wavelength_nm: 1270.0
+  fiber_length_km: 10.0
