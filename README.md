@@ -100,7 +100,19 @@ pnp/            PNP-PIC optical equalizer: physical implementation model
                 itself, and an electrical-domain ablation control
 metrics/        BER + Clopper-Pearson + Q-factor, eye metrics, TDECQ_approx,
                 link-budget assembly, top-level compute_metrics()
-plots/          LUXONNIC dark theme, plot generation from already-computed data
+plots/          LUXONNIC dark theme, plot generation from already-computed data:
+                one eye diagram PER DSP STAGE (Tx pulse shaping -> TxDSP ->
+                DAC -> modulator -> fiber -> photodetector -> ADC -> timing
+                recovery -> FFE, each captured in-place by that block via
+                `core.dsp_utils.capture_eye_trace`, so you can see exactly
+                where in the chain an impairment closes the eye -- e.g. the
+                CD-dominated 40 km scenario's eye is clearly open right after
+                the modulator and fully closed right after the fiber). DFE
+                and MLSE run at 1 sample/symbol (post-FFE strobe), so there's
+                nothing between symbols to draw an eye trace from without
+                fabricating it (R2) -- the Rx decision-variable histogram is
+                the correct post-DFE/MLSE analogue instead. Also: an
+                optical-field constellation, PSD, link budget, and BER summary
 simulation/     pipeline runner (assembles the full block order incl. the
                 three PNP insertion points) and parameter sweeps
 tests/          pytest suite: analytic formula checks, passivity/null-
@@ -164,10 +176,13 @@ physics of the new values imply.
 - **TDECQ_approx** reports an eye-closure-penalty-style number in dB but is
   **not** standards-conformant (no reference 5-tap equalizer, no stressed-
   receiver methodology) — `metrics/tdecq.py`.
-- **Eye width / bathtub curve are not computed** — they require a densely
-  oversampled post-equalization trace this pipeline's symbol-rate FFE/DFE/
-  MLSE output doesn't retain. Reported as `None` with an explanation, never
-  fabricated (`metrics/eye.py`).
+- **Eye width / bathtub curve are not computed as numeric metrics** — they'd
+  need a densely oversampled *post-equalization* trace, which this
+  pipeline's symbol-rate FFE/DFE/MLSE output doesn't retain. Reported as
+  `None` with an explanation in `metrics/eye.py`, never fabricated. (This is
+  separate from the *visual* per-stage eye diagram PNGs in `plots/`, which
+  are all pre-equalization/pre-final-decimation and don't need that trace —
+  see `core.dsp_utils.capture_eye_trace`.)
 - **PMD** is logged as an analytic DGD estimate (`PMD_coeff*sqrt(L)`) but
   not applied to the field; `polarization_mode='jones'` raises
   `NotImplementedError` rather than silently approximating full PMD

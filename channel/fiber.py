@@ -27,7 +27,7 @@ import numpy as np
 from core.checks import PhysicsCheck
 from core.config import derived_dispersion_ps_nm_km
 from core.constants import C
-from core.dsp_utils import occupied_bandwidth_hz
+from core.dsp_utils import capture_eye_trace, occupied_bandwidth_hz
 from core.signal import Domain, LogEntry, Signal
 
 
@@ -176,4 +176,5 @@ class Fiber:
             duration_s=time.perf_counter() - t0,
             diagnostics=diagnostics,
         ))
+        capture_eye_trace(sig, self.cfg, "05_Fiber_optical_power", use_intensity=True)
         return sig

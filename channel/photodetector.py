@@ -35,7 +35,8 @@ import numpy as np
 
 from core.checks import PhysicsCheck
 from core.constants import Q, K_B, T_ROOM_K
-from core.dsp_utils import apply_causal_filter, bessel_lowpass_approx, group_delay_samples
+from core.dsp_utils import (apply_causal_filter, bessel_lowpass_approx, capture_eye_trace,
+                             group_delay_samples, symbol_center_indices)
 from core.signal import Domain, LogEntry, Signal
 
 _PD_FILTER_ORDER = 4  # device-model convention used for every analog stage in this repo
@@ -88,11 +89,35 @@ class Photodetector:
         tia_std_A = float(np.std(tia_filtered)) if tia_filtered is not None else 0.0
         dominant = "shot" if shot_std_A >= tia_std_A else "tia"
 
+        # --- capture payload-region samples for eye-diagram / constellation
+        # plots (visualization only -- R2: this readout of already-simulated
+        # arrays feeds no BER/metric computation). Field is captured pre-PD-
+        # filter (its own delay_samples alignment); photocurrent is captured
+        # post-PD-filter, using delay_samples AFTER `gd` is added below, so
+        # each is aligned to the array it's actually drawn from. ---
+        plots_cfg = self.cfg.plots
+        start_sym = sig.preamble_len_sym
+        n_capture = max(0, min(plots_cfg.max_eye_traces, len(sig.symbols) - start_sym))
+        if n_capture > 0:
+            field_idx = symbol_center_indices(len(sig.symbols), sig.sps, sig.delay_samples,
+                                               len(sig.optical_field))[start_sym:start_sym + n_capture]
+            sig.metadata["constellation_capture"] = {
+                "field": sig.optical_field[field_idx].copy(),
+                "symbols": sig.symbols[start_sym:start_sym + len(field_idx)].copy(),
+            }
+
         sig.optical_field = None
         sig.data = i_filtered
         sig.delay_samples += gd
         sig.set_domain(Domain.PHOTOCURRENT_A)
         sig.assert_invariants()
+        # This eye is captured pre-Rx-matched-filter/pre-timing-recovery, on a
+        # Tx-only-shaped RRC waveform -- only the Tx+Rx matched-filter cascade
+        # is Nyquist/zero-ISI, not Tx shaping alone, so a partially open or
+        # asymmetric-looking eye here is real signal state, not a bug; compare
+        # against receiver/timing_recovery.py's capture to see what timing
+        # recovery + (later) equalization still have to fix.
+        capture_eye_trace(sig, self.cfg, "06_Photodetector_current")
 
         sig.metadata["noise_budget"] = sig.metadata.get("noise_budget", {})
         sig.metadata["noise_budget"].update({

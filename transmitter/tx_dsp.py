@@ -14,7 +14,7 @@ import numpy as np
 from scipy import signal as sps
 
 from core.checks import PhysicsCheck
-from core.dsp_utils import quadrature_bias_v
+from core.dsp_utils import capture_eye_trace, quadrature_bias_v
 from core.signal import Domain, LogEntry, Signal
 
 
@@ -136,6 +136,7 @@ class TxDSP:
             duration_s=time.perf_counter() - t0,
             diagnostics=diagnostics,
         ))
+        capture_eye_trace(sig, self.cfg, "02_TxDSP_Tx_electrical")
         return sig
 
 

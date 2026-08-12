@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 from core.checks import PhysicsCheck
-from core.dsp_utils import measure_bandwidth_hz, occupied_bandwidth_hz, rc_taps, rrc_taps
+from core.dsp_utils import capture_eye_trace, measure_bandwidth_hz, occupied_bandwidth_hz, rc_taps, rrc_taps
 from core.signal import Domain, LogEntry, Signal
 from transmitter.mapper import LEVELS_NORM
 
@@ -87,4 +87,5 @@ class PulseShaper:
             diagnostics={"bw_3dB_Hz": bw3_dB, "bw_20dB_Hz": bw20_dB, "truncation_leakage_dB": leakage_dB,
                          "group_delay_samples": group_delay},
         ))
+        capture_eye_trace(sig, self.cfg, "01_PulseShaper_Tx_electrical")
         return sig

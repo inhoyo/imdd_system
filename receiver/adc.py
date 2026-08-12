@@ -13,8 +13,8 @@ import numpy as np
 
 from core.checks import PhysicsCheck
 from core.dsp_utils import (apply_causal_filter, apply_timing_jitter_approx,
-                             bessel_lowpass_approx, group_delay_samples,
-                             resample_rational)
+                             bessel_lowpass_approx, capture_eye_trace,
+                             group_delay_samples, resample_rational)
 from core.signal import Domain, LogEntry, Signal
 
 _ADC_FILTER_ORDER = 4
@@ -120,4 +120,5 @@ class ADC:
             duration_s=time.perf_counter() - t0,
             diagnostics=diagnostics,
         ))
+        capture_eye_trace(sig, self.cfg, "07_ADC_pre_timing_recovery")
         return sig

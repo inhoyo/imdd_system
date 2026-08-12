@@ -17,9 +17,9 @@ import numpy as np
 
 from core.checks import PhysicsCheck
 from core.dsp_utils import (apply_causal_filter, apply_timing_jitter_approx,
-                             bessel_lowpass_approx, group_delay_samples,
-                             resample_rational, sinc_rolloff_loss_dB,
-                             zero_order_hold_upsample)
+                             bessel_lowpass_approx, capture_eye_trace,
+                             group_delay_samples, resample_rational,
+                             sinc_rolloff_loss_dB, zero_order_hold_upsample)
 from core.signal import Domain, LogEntry, Signal
 
 
@@ -124,4 +124,5 @@ class DAC:
             duration_s=time.perf_counter() - t0,
             diagnostics=diagnostics,
         ))
+        capture_eye_trace(sig, self.cfg, "03_DAC_Tx_electrical_V")
         return sig

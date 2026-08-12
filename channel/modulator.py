@@ -39,8 +39,8 @@ import numpy as np
 
 from core.checks import PhysicsCheck
 from core.dsp_utils import (apply_causal_filter, bessel_lowpass_approx,
-                             group_delay_samples, quadrature_bias_v,
-                             symbol_center_indices)
+                             capture_eye_trace, group_delay_samples,
+                             quadrature_bias_v, symbol_center_indices)
 from core.signal import Domain, LogEntry, Signal
 
 
@@ -136,4 +136,5 @@ class Modulator:
             duration_s=time.perf_counter() - t0,
             diagnostics={"ER_dB": er_dB, "OMA_W": oma_w, "RLM": rlm, "P_out_avg_W": p_out_mean},
         ))
+        capture_eye_trace(sig, self.cfg, "04_Modulator_optical_power", use_intensity=True)
         return sig

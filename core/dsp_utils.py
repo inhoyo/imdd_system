@@ -261,6 +261,47 @@ def symbol_center_indices(n_symbols: int, sps: int, delay_samples: float, array_
     return idx[(idx >= 0) & (idx < array_len)]
 
 
+def capture_eye_trace(sig, cfg, label: str, use_intensity: bool = False) -> None:
+    """Append one eye-diagram capture (visualization only, R2 -- feeds no
+    metric/BER computation) to `sig.metadata['eye_captures']`.
+
+    Called from each DSP block after it finishes, so a run can show the eye
+    evolving stage by stage. Windows are 2-UI wide, centered on each
+    symbol's nominal center per the CURRENT `sig.delay_samples`/`sig.sps`
+    bookkeeping -- the same alignment technique already used (and cross-
+    validated against blind Gardner/M&M timing recovery, see
+    `tests/test_alignment.py`) throughout this codebase. Capturing at an
+    early, not-yet-matched-filtered stage can legitimately show a partially
+    open/asymmetric eye -- that is real signal evolution through the chain,
+    not a capture bug, and is exactly the point of instrumenting every
+    stage.
+
+    `use_intensity=True` extracts |data|^2 (optical power) for complex
+    OPTICAL_FIELD data, since "eye diagram" conventionally means an
+    intensity trace, not a raw complex field trace.
+    """
+    if not cfg.plots.enabled:
+        return
+    sps_ = sig.sps
+    if sps_ < 2:
+        return  # need >=2 samples/UI for a meaningful eye shape
+    start_sym = sig.preamble_len_sym
+    n_capture = max(0, min(cfg.plots.max_eye_traces, len(sig.symbols) - start_sym))
+    if n_capture == 0:
+        return
+    x = np.abs(sig.data) ** 2 if use_intensity else np.asarray(sig.data).real
+    centers = symbol_center_indices(len(sig.symbols), sps_, sig.delay_samples, len(x))
+    centers = centers[start_sym:start_sym + n_capture]
+    half = sps_
+    traces = [x[c - half:c + half] for c in centers if c - half >= 0 and c + half <= len(x)]
+    if not traces:
+        return
+    sig.metadata.setdefault("eye_captures", []).append({
+        "label": label, "traces": np.array(traces), "sps": sps_,
+        "units": ("W" if use_intensity else sig.units), "domain": sig.domain.value,
+    })
+
+
 def welch_psd(x: np.ndarray, fs_hz: float, max_points: int = 4096):
     decim = max(1, len(x) // (max_points * 8))
     x_dec = x[::decim]

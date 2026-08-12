@@ -44,7 +44,7 @@ import time
 import numpy as np
 
 from core.checks import PhysicsCheck
-from core.dsp_utils import fractional_delay_fft
+from core.dsp_utils import capture_eye_trace, fractional_delay_fft
 from core.signal import Domain, LogEntry, Signal
 from transmitter.mapper import LEVELS_NORM
 
@@ -136,6 +136,14 @@ class TimingRecovery:
         x_corrected = fractional_delay_fft(x, correction)
         sig.data = x_corrected
         sig.delay_samples += correction
+
+        # This is the first point in the chain where the sampling PHASE has
+        # actually been resolved (by whichever method ran above); its
+        # fractional delay is ~0 by construction, so this capture should
+        # show a properly phase-centered eye even where earlier captures
+        # (PD, ADC) look partially closed/asymmetric purely from residual
+        # phase, not just ISI/noise.
+        capture_eye_trace(sig, self.cfg, "08_TimingRecovery_post_correction")
 
         mismatch_ui = abs(correction - (-true_frac)) / sps
         checks.assert_true(

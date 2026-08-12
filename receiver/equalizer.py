@@ -106,6 +106,31 @@ class FFE:
         y_all = corr[m_idx[first_valid:last_valid + 1]]
         leading_trim, trailing_trim = first_valid, n_symbols_total - 1 - last_valid
 
+        # --- eye-diagram capture (visualization only, R2), T/2-spaced,
+        # PRE-decimation: `corr` is the full-rate correlator output --
+        # exactly what an oscilloscope would show right after FFE
+        # equalization, before the final one-sample-per-symbol strobe
+        # discards the rest. This is the meaningful "post-equalizer eye":
+        # DFE and MLSE downstream operate on the already-strobed
+        # 1-sample/symbol signal, so no further multi-sample eye trace is
+        # mathematically available after them (there's nothing between
+        # symbols to plot without fabricating it, R2) -- the Rx
+        # decision-variable histogram (plots.plot_soft_symbol_histogram)
+        # is the correct post-DFE/MLSE analogue instead. ---
+        if self.cfg.plots.enabled:
+            orig_preamble = sig.preamble_len_sym
+            n_capture = max(0, min(self.cfg.plots.max_eye_traces, n_symbols_total - orig_preamble))
+            if n_capture > 0:
+                half = 2  # T/2 grid: 1 UI = 2 samples
+                eye_centers = m_idx[orig_preamble:orig_preamble + n_capture]
+                eye_traces = [corr[c - half:c + half] for c in eye_centers
+                              if c - half >= 0 and c + half <= len(corr)]
+                if eye_traces:
+                    sig.metadata.setdefault("eye_captures", []).append({
+                        "label": "09_FFE_post_equalization", "traces": np.array(eye_traces),
+                        "sps": 2, "units": "-", "domain": "SAMPLES_LSB (post-FFE, T/2)",
+                    })
+
         sig.data = y_all
         sig.symbols = sig.symbols[leading_trim: n_symbols_total - trailing_trim]
         sig.bits = sig.bits[leading_trim * 2: len(sig.bits) - trailing_trim * 2]

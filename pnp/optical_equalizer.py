@@ -26,7 +26,7 @@ import time
 import numpy as np
 
 from core.checks import PhysicsCheck
-from core.dsp_utils import symbol_center_indices
+from core.dsp_utils import capture_eye_trace, symbol_center_indices
 from core.signal import Domain, LogEntry, Signal
 from pnp.physical_model import build_physical_model
 from pnp.training import train_gradient, train_ls_field, train_spsa
@@ -186,6 +186,7 @@ class PNPOpticalEqualizer:
             diagnostics={"initial_loss": initial_loss, "final_loss": final_loss,
                          "weights_abs": np.abs(w_trained).tolist()},
         ))
+        capture_eye_trace(sig, self.cfg, f"PNP_{pnp.position}_optical_power", use_intensity=True)
         return sig
 
 
@@ -273,4 +274,5 @@ class PNPElectricalSurrogate:
             block="PNPElectricalSurrogate", params={"n_taps": pnp.n_taps},
             duration_s=time.perf_counter() - t0, diagnostics={"final_loss": objective_fn_real(w_trained)},
         ))
+        capture_eye_trace(sig, self.cfg, "PNP_post_pd_electrical_surrogate")
         return sig
